@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 Трекер трудозатрат</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 24px; font-weight: 600; }
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    h2 { margin: 0 0 16px; font-size: 1.25rem; color: var(--text); }
+    form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; flex: 1 1 200px; }
+    input, select, textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.success { background: var(--success); }
+    button.success:hover { background: var(--success-hover); }
+    button.danger { background: var(--danger); padding: 4px 8px; font-size: 12px; }
+    button.danger:hover { background: var(--danger-hover); }
+    
+    /* 🎨 Стили для проектов */
+    .projects-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #f8fafc; color: #334155; padding: 6px 10px;
+      border-radius: 6px; font-size: 0.9rem; border: 1px solid var(--border);
+      border-left-width: 4px;
+    }
+    .tag .remove { cursor: pointer; color: var(--danger); font-weight: bold; margin-left: 4px; }
+    
+    /* 🏷️ Цветной бейдж проекта в таблице */
+    .project-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: filter 0.2s, transform 0.1s;
+      cursor: default;
+    }
+    .project-badge:hover {
+      filter: brightness(0.92);
+      transform: translateY(-1px);
+    }
+
+    .header-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 500px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; font-weight: 600; position: sticky; top: 0; }
+    
+    /* 🗂 Стили для группировки по неделям/дням */
+    .week-header td {
+      background: linear-gradient(to right, #e2e8f0, #f8fafc);
+      font-weight: 700;
+      color: #1e293b;
+      padding: 14px 10px;
+      border-top: 3px solid #cbd5e1;
+      border-bottom: 2px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+    .summary-table .week-header td {
+      padding: 10px 8px;
+      font-size: 0.85rem;
+    }
+    .day-header td {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #334155;
+      padding: 10px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .day-title { margin-right: 12px; }
+    .day-total { 
+      background: #dbeafe; color: #1d4ed8; padding: 2px 8px; 
+      border-radius: 4px; font-size: 0.85rem; font-weight: 500;
+    }
+    .empty { text-align: center; color: var(--text-muted); padding: 24px 0; font-style: italic; }
+    
+    /* 📈 Стили для компактной сводной таблицы */
+    .summary-table { min-width: 280px; font-size: 0.9rem; }
+    .summary-table th { 
+      background: #f8fafc; font-size: 0.8rem; color: var(--text-muted); 
+      text-transform: uppercase; letter-spacing: 0.5px; padding: 8px;
+    }
+    .summary-table td { padding: 8px 8px; vertical-align: middle; }
+    .summary-table .date-cell { 
+      white-space: nowrap; color: var(--text-muted); font-size: 0.85rem; width: 25%;
+    }
+    .summary-table .hours-cell { text-align: right; font-variant-numeric: tabular-nums; width: 15%; }
+    .summary-table tr.day-separator td { border-top: 3px solid #cbd5e1; padding-top: 10px; }
+    
+    @media (max-width: 600px) {
+      form { flex-direction: column; }
+      label { width: 100%; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⏱️ Трекер трудозатрат</h1>
+
+    <!-- Управление проектами -->
+    <section class="panel">
+      <h2>📁 Проекты</h2>
+      <form id="projectForm">
+        <label>
+          Название проекта
+          <input type="text" id="newProject" placeholder="Например: Сайт компании" required>
+        </label>
+        <button type="submit">Добавить</button>
+      </form>
+      <div id="projectsList" class="projects-list"></div>
+    </section>
+
+    <!-- Внесение трудозатрат -->
+    <section class="panel">
+      <h2>📝 Внести время</h2>
+      <form id="logForm">
+        <label>
+          Дата
+          <input type="date" id="logDate" required>
+        </label>
+        <label>
+          Проект
+          <select id="logProject" required><option value="">Выберите проект</option></select>
+        </label>
+        <label>
+          Время (ч:мм)
+          <input type="text" id="logTime" placeholder="1:30" autocomplete="off" required>
+        </label>
+        <label style="flex-basis: 100%;">
+          Описание работы
+          <textarea id="logDesc" rows="2" placeholder="Что было сделано? Баги, фичи, встречи..." required></textarea>
+        </label>
+        <button type="submit" style="flex-basis: 100%;">Сохранить запись</button>
+      </form>
+    </section>
+
+    <!-- 📈 СВОДНАЯ ТАБЛИЦА -->
+    <section class="panel" id="summaryPanel" style="display:none;">
+      <h2>📈 Сводка по проектам</h2>
+      <div class="table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Проект</th>
+              <th style="text-align:right;">Часы</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Журнал -->
+    <section class="panel">
+      <div class="header-row">
+        <h2 style="margin: 0;">📊 Журнал записей</h2>
+        <button id="exportBtn" class="success">📥 Экспорт в CSV (Excel)</button>
+      </div>
+      <div class="table-wrap">
+        <table id="logsTable">
+          <thead>
+            <tr>
+              <th style="width: 30px;"></th>
+              <th>Проект</th>
+              <th>Часы</th>
+              <th>Описание</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyLogs" class="empty">Записей пока нет. Добавьте первый проект и внесите время.</div>
+    </section>
+  </div>
+
+  <script>
+    const KEYS = { projects: 'tt_projects', logs: 'tt_logs' };
+    const PALETTE = [
+      '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6',
+      '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#64748b'
+    ];
+    let usedColors = [];
+    
+    function getRandomUnusedColor() {
+      const available = PALETTE.filter(c => !usedColors.includes(c));
+      const color = available.length > 0 
+        ? available[Math.floor(Math.random() * available.length)]
+        : PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      usedColors.push(color);
+      return color;
+    }
+
+    function getProjectColor(name) {
+      const p = projects.find(x => x.name === name);
+      return p ? p.color : '#94a3b8';
+    }
+
+    // ⏱️ Конвертация времени
+    function parseTimeInput(str) {
+      const match = str.trim().match(/^(\d{1,2}):([0-5]\d)$/);
+      if (!match) return null;
+      const h = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      return h > 24 ? null : h + m / 60;
+    }
+
+    function formatTimeOutput(dec) {
+      const totalMin = Math.round(dec * 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}:${m < 10 ? '0' + m : m}`;
+    }
+
+    // 📦 Загрузка и миграция данных
+    let rawProjects = JSON.parse(localStorage.getItem(KEYS.projects)) || [];
+    let projects = rawProjects.map(p => {
+      if (typeof p === 'string') return { name: p, color: getRandomUnusedColor() };
+      return p;
+    });
+    let logs = JSON.parse(localStorage.getItem(KEYS.logs)) || [];
+
+    const saveData = () => {
+      localStorage.setItem(KEYS.projects, JSON.stringify(projects));
+      localStorage.setItem(KEYS.logs, JSON.stringify(logs));
+    };
+
+    const renderProjects = () => {
+      const list = document.getElementById('projectsList');
+      const select = document.getElementById('logProject');
+      list.innerHTML = '';
+      select.innerHTML = '<option value="">Выберите проект</option>';
+      projects.forEach(p => {
+        list.innerHTML += `<div class="tag" style="border-left-color:${p.color}"><span>${escapeHtml(p.name)}</span><span class="remove" data-project="${escapeHtml(p.name)}" title="Удалить проект">✕</span></div>`;
+        select.innerHTML += `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`;
+      });
+    };
+
+    // 📈 Рендер компактной сводной таблицы с неделями
+    const renderSummary = () => {
+      const panel = document.getElementById('summaryPanel');
+      const tbody = document.getElementById('summaryBody');
+      tbody.innerHTML = '';
+
+      if (logs.length === 0) { panel.style.display = 'none'; return; }
+      panel.style.display = 'block';
+
+      const grouped = {};
+      logs.forEach(l => {
+        if (!grouped[l.date]) grouped[l.date] = {};
+        grouped[l.date][l.project] = (grouped[l.date][l.project] || 0) + l.hours;
+      });
+
+      const rows = [];
+      Object.entries(grouped).forEach(([date, projs]) => {
+        Object.entries(projs).forEach(([proj, hrs]) => rows.push({ date, project: proj, hours: hrs }));
+      });
+      rows.sort((a, b) => b.date.localeCompare(a.date) || a.project.localeCompare(b.project));
+
+      let prevDate = null;
+      let currentWeek = null;
+
+      rows.forEach(row => {
+        const weekStart = getLocalWeekStart(row.date);
+
+        // Заголовок недели при смене недели
+        if (weekStart !== currentWeek) {
+          currentWeek = weekStart;
+          const weekTr = document.createElement('tr');
+          weekTr.className = 'week-header';
+          weekTr.innerHTML = `<td colspan="3">📆 ${formatWeekRange(weekStart)}</td>`;
+          tbody.appendChild(weekTr);
+        }
+
+        const tr = document.createElement('tr');
+        if (prevDate !== null && row.date !== prevDate) tr.className = 'day-separator';
+        
+        const color = getProjectColor(row.project);
+        tr.innerHTML = `
+          <td class="date-cell">${formatDate(row.date)}</td>
+          <td><span class="project-badge" style="background-color: ${color}25">${escapeHtml(row.project)}</span></td>
+          <td class="hours-cell"><b>${formatTimeOutput(row.hours)}</b></td>
+        `;
+        tbody.appendChild(tr);
+        prevDate = row.date;
+      });
+    };
+
+    // 🔽 Рендер детального журнала
+    const renderLogs = () => {
+      const tbody = document.getElementById('logsBody');
+      const empty = document.getElementById('emptyLogs');
+      tbody.innerHTML = '';
+      if (logs.length === 0) { empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+
+      const sorted = [...logs].sort((a, b) => new Date(b.date) - new Date(a.date) || b.created - a.created);
+      let lastWeekStart = null;
+      let currentDate = null;
+
+      sorted.forEach(log => {
+        const weekStart = getLocalWeekStart(log.date);
+        const dateStr = log.date;
+
+        if (weekStart !== lastWeekStart) {
+          lastWeekStart = weekStart;
+          const tr = document.createElement('tr');
+          tr.className = 'week-header';
+          tr.innerHTML = `<td colspan="5">📆 ${formatWeekRange(weekStart)}</td>`;
+          tbody.appendChild(tr);
+        }
+
+        if (dateStr !== currentDate) {
+          currentDate = dateStr;
+          const dayTotal = sorted.filter(l => l.date === log.date).reduce((sum, l) => sum + l.hours, 0);
+          const tr = document.createElement('tr');
+          tr.className = 'day-header';
+          tr.innerHTML = `<td colspan="5"><span class="day-title">🗓 ${formatDate(log.date)}</span><span class="day-total">Итого: ${formatTimeOutput(dayTotal)}</span></td>`;
+          tbody.appendChild(tr);
+        }
+
+        const color = getProjectColor(log.project);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="color:#cbd5e1; text-align:center;">●</td>
+          <td><span class="project-badge" style="background-color: ${color}25">${escapeHtml(log.project)}</span></td>
+          <td><b>${formatTimeOutput(log.hours)}</b></td>
+          <td>${escapeHtml(log.desc)}</td>
+          <td><button class="danger" data-id="${log.id}">Удалить</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    };
+
+    // 📐 Вспомогательные функции для дат
+    function getLocalWeekStart(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const day = date.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      date.setDate(date.getDate() + diff);
+      return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    }
+
+    function formatWeekRange(mondayStr) {
+      const [yyyy, mm, dd] = mondayStr.split('-').map(Number);
+      const mon = new Date(yyyy, mm - 1, dd);
+      const sun = new Date(yyyy, mm - 1, dd);
+      sun.setDate(mon.getDate() + 6);
+      const fmt = d => d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' });
+      return `${fmt(mon)} – ${fmt(sun)}, ${mon.getFullYear()} г.`;
+    }
+
+    // 📥 Экспорт в CSV
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (logs.length === 0) return alert('Нет данных для экспорта.');
+      const headers = ['Дата', 'Проект', 'Часы', 'Описание'];
+      const escapeCSV = val => {
+        const str = String(val);
+        return (str.includes(',') || str.includes('"') || str.includes('\n')) ? `"${str.replace(/"/g, '""')}"` : str;
+      };
+      const rows = logs
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date) || b.created - a.created)
+        .map(l => [l.date, l.project, formatTimeOutput(l.hours), l.desc].map(escapeCSV).join(','));
+      const csvContent = ['\uFEFF' + headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `трудозатраты_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    // ➕ Проект
+    document.getElementById('projectForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('newProject').value.trim();
+      if (!name || projects.some(p => p.name === name)) return alert('Проект уже существует или имя пустое.');
+      projects.push({ name, color: getRandomUnusedColor() });
+      saveData(); renderProjects(); renderSummary(); e.target.reset();
+    });
+
+    document.getElementById('projectsList').addEventListener('click', e => {
+      if (e.target.classList.contains('remove')) {
+        const name = e.target.dataset.project;
+        if (!confirm(`Удалить проект "${name}"? Записи останутся.`)) return;
+        const proj = projects.find(p => p.name === name);
+        if (proj) usedColors = usedColors.filter(c => c !== proj.color);
+        projects = projects.filter(p => p.name !== name);
+        saveData(); renderProjects(); renderSummary();
+      }
+    });
+
+    // 📝 Запись
+    document.getElementById('logForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('logDate').value;
+      const project = document.getElementById('logProject').value;
+      const timeStr = document.getElementById('logTime').value;
+      const desc = document.getElementById('logDesc').value.trim();
+
+      const hours = parseTimeInput(timeStr);
+      if (hours === null) return alert('Введите время в формате Ч:ММ (например, 1:30 или 0:45)');
+      if (!date || !project || !desc) return alert('Заполните все поля.');
+
+      logs.push({ id: Date.now(), date, project, hours, desc, created: Date.now() });
+      saveData(); renderLogs(); renderSummary(); e.target.reset();
+      document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+    });
+
+    // 🗑 Удаление записи
+    document.getElementById('logsBody').addEventListener('click', e => {
+      if (e.target.tagName === 'BUTTON' && e.target.classList.contains('danger')) {
+        const id = parseInt(e.target.dataset.id);
+        if (!confirm('Удалить запись?')) return;
+        logs = logs.filter(l => l.id !== id); saveData(); renderLogs(); renderSummary();
+      }
+    });
+
+    function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+    function formatDate(dateStr) { 
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+      renderProjects(); renderLogs(); renderSummary();
+    });
+  </script>
+</body>
+</html>

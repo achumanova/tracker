@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Трекер трудозатрат</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <h1>Трекер трудозатрат</h1>
+      </header>
+
+      <section class="panel" aria-labelledby="projectsTitle">
+        <h2 id="projectsTitle">Проекты</h2>
+        <form class="inline-form" id="projectForm">
+          <label>
+            Название проекта
+            <input id="newProject" type="text" placeholder="Например: Сайт компании" autocomplete="off" required />
+          </label>
+          <button class="button" type="submit">Добавить</button>
+        </form>
+        <div class="projects-list" id="projectsList" aria-label="Список проектов"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="logTitle">
+        <div class="panel-head">
+          <h2 id="logTitle">Внести время</h2>
+          <button class="button button-ghost compact" id="cancelEdit" type="button" hidden>Отменить</button>
+        </div>
+
+        <form class="log-form" id="logForm">
+          <input id="logId" type="hidden" />
+          <label>
+            Дата
+            <input id="logDate" type="date" required />
+          </label>
+          <label>
+            Проект
+            <select id="logProject" required>
+              <option value="">Выберите проект</option>
+            </select>
+          </label>
+          <label>
+            Время, ч:мм
+            <input id="logTime" type="text" inputmode="numeric" placeholder="1:30" autocomplete="off" required />
+          </label>
+          <label class="wide">
+            Описание работы
+            <textarea id="logDesc" rows="2" placeholder="Что было сделано" required></textarea>
+          </label>
+          <button class="button wide" id="logSubmit" type="submit">Сохранить запись</button>
+        </form>
+      </section>
+
+      <section class="panel stats-panel" id="statsPanel" aria-label="Итоги">
+        <article class="stat">
+          <span>Всего времени</span>
+          <strong id="totalHours">0:00</strong>
+        </article>
+        <article class="stat">
+          <span>Проекты</span>
+          <strong id="projectCount">0</strong>
+        </article>
+        <article class="stat">
+          <span>Записи</span>
+          <strong id="logCount">0</strong>
+        </article>
+      </section>
+
+      <section class="panel" id="summaryPanel" aria-labelledby="summaryTitle" hidden>
+        <h2 id="summaryTitle">Сводка по проектам</h2>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Проект</th>
+                <th class="number-cell">Часы</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="journalTitle">
+        <div class="panel-head">
+          <h2 id="journalTitle">Журнал записей</h2>
+          <div class="toolbar">
+            <button class="button button-success" id="exportBtn" type="button">Экспорт CSV</button>
+            <button class="button button-danger" id="clearBtn" type="button">Очистить</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th class="marker-cell"></th>
+                <th>Проект</th>
+                <th>Часы</th>
+                <th>Описание</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="emptyLogs">Записей пока нет. Добавьте первый проект и внесите время.</p>
+      </section>
+    </main>
+  </body>
+</html>
